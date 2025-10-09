@@ -65,6 +65,7 @@ interface GameState {
   startGame: () => void;
   nextTurn: () => void;
   useTicket: (playerId: string, ticketType: TicketType) => boolean;
+  transferTicketToMrX: (ticketType: TicketType) => void;
   endGame: (winner: "detectives" | "mrX") => void;
   resetAll: () => void;
   getPlayerById: (playerId: string) => Player | null;
@@ -85,9 +86,9 @@ const createDetectiveTickets = (): TicketInventory => ({
 });
 
 const createMrXTickets = (): TicketInventory => ({
-  taxi: 0,
-  bus: 0,
-  underground: 0,
+  taxi: 4,
+  bus: 3,
+  underground: 3,
   black: 5,
   double: 2,
 });
@@ -95,6 +96,10 @@ const createMrXTickets = (): TicketInventory => ({
 const generateId = (role: PlayerRole, index?: number): string => {
   if (role === "mrX") return "mrX";
   return `detective_${index}`;
+};
+
+const isTransferableTicket = (ticketType: TicketType): boolean => {
+  return ticketType === "taxi" || ticketType === "bus" || ticketType === "underground";
 };
 
 // ============================================
@@ -313,6 +318,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
         },
       });
     } else {
+      // For detectives, reduce their ticket count
       set({
         detectives: detectives.map((d) =>
           d.id === playerId
@@ -326,9 +332,39 @@ export const useGameStore = create<GameState>()((set, get) => ({
             : d
         ),
       });
+      
+      // Transfer the used ticket to Mr. X (only for transferable tickets)
+      get().transferTicketToMrX(ticketType);
     }
 
     return true;
+  },
+
+  // Transfer a ticket to Mr. X (used when detectives make moves)
+  transferTicketToMrX: (ticketType: TicketType) => {
+    const { mrX } = get();
+
+    // Edge case: Mr. X not found
+    if (!mrX) {
+      console.error("Cannot transfer ticket: Mr. X not found");
+      return;
+    }
+
+    // Edge case: Only transfer standard transportation tickets
+    if (!isTransferableTicket(ticketType)) {
+      console.error(`Cannot transfer ${ticketType} ticket to Mr. X`);
+      return;
+    }
+
+    set({
+      mrX: {
+        ...mrX,
+        tickets: {
+          ...mrX.tickets,
+          [ticketType]: mrX.tickets[ticketType] + 1,
+        },
+      },
+    });
   },
 
   // End the game with a winner

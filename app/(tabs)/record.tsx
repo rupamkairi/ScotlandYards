@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import ParallaxScrollView from "@/components/parallax-scroll-view";
-import { GameScreen } from "@/components/record/game-screen";
-import { SetupScreen } from "@/components/record/setup-screen";
+import { GameScreen } from "@/components/record/screens/game-screen";
+import { SetupScreen } from "@/components/record/screens/setup-screen";
 import { useGameStore } from "@/store/record/game.store";
 
 export default function HomeScreen() {

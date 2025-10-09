@@ -1,6 +1,7 @@
 // components/record/move-history.tsx
 import { useMovesStore } from "@/store/record/moves.store";
 import { useMrXAuthStore } from "@/store/record/mrx-auth.store";
+import { PinPad } from "@/components/ui/pin-pad";
 import React, { useState } from "react";
 import {
   ScrollView,
@@ -21,16 +22,44 @@ const TICKET_ICONS = {
 export function MoveHistory() {
   const {
     moves,
-    getMrXVisibleMoves,
-    getFullMrXLog,
     getLastMrXRevealedPosition,
     revealRounds,
   } = useMovesStore();
-  const { isAuthenticated } = useMrXAuthStore();
+  const { 
+    isAuthenticated, 
+    authenticate, 
+    failedAttempts, 
+    isLocked, 
+    getRemainingLockoutTime 
+  } = useMrXAuthStore();
 
   const [showFullMrXLog, setShowFullMrXLog] = useState(false);
+  const [showPinPad, setShowPinPad] = useState(false);
 
   const lastRevealedPosition = getLastMrXRevealedPosition();
+
+  const handleToggleView = () => {
+    if (showFullMrXLog) {
+      // If currently showing full log, switch back to detective view without PIN
+      setShowFullMrXLog(false);
+    } else {
+      // If currently in detective view, show PIN pad for authentication
+      setShowPinPad(true);
+    }
+  };
+
+  const handlePinSubmit = (pin: string) => {
+    const success = authenticate(pin);
+    if (success) {
+      // Correct PIN: hide PIN pad and show full Mr. X log
+      setShowPinPad(false);
+      setShowFullMrXLog(true);
+    } else {
+      // Incorrect PIN: PIN pad clears automatically (handled by PinPad component)
+      // Failed attempts are tracked automatically in the store
+      // PIN pad stays visible for retry
+    }
+  };
 
   // Group moves by round
   const movesByRound: Record<number, any[]> = {};
@@ -62,7 +91,7 @@ export function MoveHistory() {
         {isAuthenticated && (
           <TouchableOpacity
             style={styles.toggleButton}
-            onPress={() => setShowFullMrXLog(!showFullMrXLog)}
+            onPress={handleToggleView}
           >
             <Text style={styles.toggleButtonText}>
               {showFullMrXLog ? "Detective View" : "Full Mr. X Log"}
@@ -70,6 +99,18 @@ export function MoveHistory() {
           </TouchableOpacity>
         )}
       </View>
+
+      {showPinPad && (
+        <View style={styles.pinPadContainer}>
+          <PinPad
+            mode="auth"
+            onSubmit={handlePinSubmit}
+            failedAttempts={failedAttempts}
+            lockoutTimeRemaining={getRemainingLockoutTime()}
+            isLocked={isLocked()}
+          />
+        </View>
+      )}
 
       {lastRevealedPosition !== null && (
         <View style={styles.lastKnownContainer}>
@@ -185,6 +226,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#1976d2",
     fontWeight: "600",
+  },
+  pinPadContainer: {
+    marginBottom: 16,
+    backgroundColor: "#f8f9fa",
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
   },
   lastKnownContainer: {
     backgroundColor: "#fff3e0",

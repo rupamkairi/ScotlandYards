@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { PinPad } from "./pin-pad";
+import { PinPad } from "@/components/ui/pin-pad";
 
 type TicketType = "taxi" | "bus" | "underground" | "black" | "double";
 

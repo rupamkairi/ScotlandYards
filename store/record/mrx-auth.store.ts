@@ -67,6 +67,7 @@ const deobfuscatePin = (obfuscated: string): string => {
 
 export const useMrXAuthStore = create<MrXAuthState>()((set, get) => ({
   // Initial State
+
   pin: null, // Stored obfuscated in-memory
   hasPin: false,
   isAuthenticated: false,
