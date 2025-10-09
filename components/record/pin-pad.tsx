@@ -1,12 +1,7 @@
 // components/record/pin-pad.tsx
+import { TextButton } from "@/components/ui/text-button";
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  Vibration,
-  View,
-} from "react-native";
+import { StyleSheet, Text, Vibration, View } from "react-native";
 
 type PinPadMode = "setup" | "auth";
 
@@ -132,14 +127,15 @@ export function PinPad({
             {row.map((item) => {
               if (item === "⌫") {
                 return (
-                  <TouchableOpacity
+                  <TextButton
                     key="backspace"
-                    style={[styles.key, styles.keySpecial]}
+                    title={item.toString()}
+                    variant="secondary"
                     onPress={handleBackspace}
                     disabled={isLocked}
-                  >
-                    <Text style={styles.keyText}>{item}</Text>
-                  </TouchableOpacity>
+                    buttonStyle={styles.key}
+                    textStyle={styles.keyText}
+                  />
                 );
               }
               if (item === "✓") {
@@ -148,25 +144,27 @@ export function PinPad({
                   return <View key="empty" style={styles.key} />;
                 }
                 return (
-                  <TouchableOpacity
+                  <TextButton
                     key="submit"
-                    style={[styles.key, styles.keySubmit]}
+                    title={item.toString()}
+                    variant="primary"
                     onPress={handleSubmit}
                     disabled={isLocked}
-                  >
-                    <Text style={styles.keyText}>{item}</Text>
-                  </TouchableOpacity>
+                    buttonStyle={[styles.key, styles.keySubmit]}
+                    textStyle={styles.keyText}
+                  />
                 );
               }
               return (
-                <TouchableOpacity
-                  key={item}
-                  style={styles.key}
+                <TextButton
+                  key={item.toString()}
+                  title={item.toString()}
+                  variant="secondary"
                   onPress={() => handleNumberPress(item as number)}
                   disabled={isLocked}
-                >
-                  <Text style={styles.keyText}>{item}</Text>
-                </TouchableOpacity>
+                  buttonStyle={styles.key}
+                  textStyle={styles.keyText}
+                />
               );
             })}
           </View>

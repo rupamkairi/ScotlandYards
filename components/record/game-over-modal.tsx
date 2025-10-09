@@ -3,7 +3,8 @@ import { useGameStore } from "@/store/record/game.store";
 import { useMovesStore } from "@/store/record/moves.store";
 import { useMrXAuthStore } from "@/store/record/mrx-auth.store";
 import React from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
+import { TextButton } from "@/components/ui/text-button";
 
 interface GameOverModalProps {
   onNewGame?: () => void;
@@ -54,21 +55,23 @@ export function GameOverModal({ onNewGame }: GameOverModalProps) {
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity
-              style={[styles.button, styles.newGameButton]}
+            <TextButton
+              title="New Game"
+              variant="primary"
               onPress={handleNewGame}
-            >
-              <Text style={styles.newGameButtonText}>New Game</Text>
-            </TouchableOpacity>
+              buttonStyle={[styles.button, styles.newGameButton]}
+              textStyle={styles.newGameButtonText}
+            />
 
-            <TouchableOpacity
-              style={[styles.button, styles.closeButton]}
+            <TextButton
+              title="Close"
+              variant="secondary"
               onPress={() => {
                 // Just dismiss - in real app might navigate away
               }}
-            >
-              <Text style={styles.closeButtonText}>Close</Text>
-            </TouchableOpacity>
+              buttonStyle={[styles.button, styles.closeButton]}
+              textStyle={styles.closeButtonText}
+            />
           </View>
         </View>
       </View>
