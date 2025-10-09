@@ -20,8 +20,7 @@ const TICKET_COLORS = {
 };
 
 export function PlayerDashboard() {
-  const { detectives, mrX, currentPlayerId, getCurrentPlayer } = useGameStore();
-  const currentPlayer = getCurrentPlayer();
+  const { detectives, mrX, currentPlayerId } = useGameStore();
 
   const renderTickets = (tickets: any) => {
     return (

@@ -9,7 +9,7 @@ import { SetupScreen } from "@/components/record/screens/setup-screen";
 import { useGameStore } from "@/store/record/game.store";
 
 export default function HomeScreen() {
-  const { gameStatus, resetAll } = useGameStore();
+  const { gameStatus } = useGameStore();
   const [showSetup, setShowSetup] = useState(true);
 
   useEffect(() => {
@@ -25,10 +25,10 @@ export default function HomeScreen() {
     setShowSetup(false);
   };
 
-  const handleBackToSetup = () => {
-    resetAll();
-    setShowSetup(true);
-  };
+  // const handleBackToSetup = () => {
+  //   resetAll();
+  //   setShowSetup(true);
+  // };
 
   // If game is in setup or no game exists
   if (showSetup || gameStatus === "setup") {

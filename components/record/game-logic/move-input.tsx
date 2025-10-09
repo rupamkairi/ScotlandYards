@@ -1,4 +1,5 @@
 // components/record/move-input.tsx
+import { PinPad } from "@/components/ui/pin-pad";
 import { useGameStore } from "@/store/record/game.store";
 import { useMovesStore } from "@/store/record/moves.store";
 import { useMrXAuthStore } from "@/store/record/mrx-auth.store";
@@ -11,7 +12,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { PinPad } from "@/components/ui/pin-pad";
 
 type TicketType = "taxi" | "bus" | "underground" | "black" | "double";
 
@@ -24,11 +24,9 @@ const TICKET_OPTIONS: { type: TicketType; icon: string; label: string }[] = [
 ];
 
 export function MoveInput() {
-  const { getCurrentPlayer, useTicket, nextTurn, getPlayerById } =
-    useGameStore();
-  const { logMove, revealRounds } = useMovesStore();
+  const { getCurrentPlayer, nextTurn, getPlayerById } = useGameStore();
+  const { logMove } = useMovesStore();
   const {
-    isAuthenticated,
     authenticate,
     checkSession,
     isLocked,
@@ -38,6 +36,7 @@ export function MoveInput() {
 
   const currentPlayer = getCurrentPlayer();
   const [toStation, setToStation] = useState("");
+  const [intermediateStation, setIntermediateStation] = useState("");
   const [selectedTicket, setSelectedTicket] = useState<TicketType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lockoutTime, setLockoutTime] = useState(0);
@@ -50,7 +49,7 @@ export function MoveInput() {
     } else {
       setNeedsAuth(false);
     }
-  }, [currentPlayer]);
+  }, [currentPlayer, checkSession]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -62,7 +61,7 @@ export function MoveInput() {
     }, 100);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isLocked, getRemainingLockoutTime]);
 
   if (!currentPlayer) {
     return (
@@ -107,6 +106,28 @@ export function MoveInput() {
       return;
     }
 
+    // For double moves, validate intermediate station
+    let intermediateStationNum: number | null = null;
+    if (selectedTicket === "double") {
+      if (!intermediateStation) {
+        setError("Please enter intermediate station for double move");
+        return;
+      }
+      intermediateStationNum = parseInt(intermediateStation);
+      if (
+        isNaN(intermediateStationNum) ||
+        intermediateStationNum < 1 ||
+        intermediateStationNum > 199
+      ) {
+        setError("Intermediate station must be between 1-199");
+        return;
+      }
+      if (intermediateStationNum === stationNum) {
+        setError("Intermediate and final stations must be different");
+        return;
+      }
+    }
+
     if (!selectedTicket) {
       setError("Please select a ticket type");
       return;
@@ -125,42 +146,104 @@ export function MoveInput() {
     const lastMove = getLastMoveByPlayer(currentPlayer.id);
     const fromStation = lastMove?.toStation || currentPlayer.startStation;
 
-    // Log move
-    const moveId = logMove(
-      currentPlayer.id,
-      currentPlayer.name,
-      currentPlayer.role,
-      stationNum,
-      selectedTicket,
-      currentRound,
-      fromStation
-    );
+    // Handle double move - log two separate moves
+    if (selectedTicket === "double" && intermediateStationNum !== null) {
+      // Log intermediate move first (always in current round)
+      const intermediateMoveId = logMove(
+        currentPlayer.id,
+        currentPlayer.name,
+        currentPlayer.role,
+        intermediateStationNum,
+        selectedTicket, // Use double ticket for both moves
+        currentRound,
+        fromStation
+      );
 
-    if (!moveId) {
-      setError("Failed to log move");
-      return;
+      if (!intermediateMoveId) {
+        setError("Failed to log intermediate move");
+        return;
+      }
+
+      // Log final move (in next round)
+      const finalMoveId = logMove(
+        currentPlayer.id,
+        currentPlayer.name,
+        currentPlayer.role,
+        stationNum,
+        selectedTicket, // Use double ticket for both moves
+        currentRound + 1, // Final move is in the next round
+        intermediateStationNum
+      );
+
+      if (!finalMoveId) {
+        setError("Failed to log final move");
+        return;
+      }
+
+      // Use double ticket (only once for the entire double move)
+      const ticketUsed = useGameStore
+        .getState()
+        .useTicket(currentPlayer.id, selectedTicket);
+      if (!ticketUsed) {
+        setError("Failed to use double ticket");
+        return;
+      }
+
+      // Next turn
+      nextTurn();
+
+      // Reset form
+      setToStation("");
+      setIntermediateStation("");
+      setSelectedTicket(null);
+
+      Alert.alert(
+        "Double Move Recorded",
+        `${
+          currentPlayer.name
+        } moved from station ${fromStation} → ${intermediateStationNum} (Round ${currentRound}) → ${stationNum} (Round ${
+          currentRound + 1
+        })`
+      );
+    } else {
+      // Regular single move
+      const moveId = logMove(
+        currentPlayer.id,
+        currentPlayer.name,
+        currentPlayer.role,
+        stationNum,
+        selectedTicket,
+        currentRound,
+        fromStation
+      );
+
+      if (!moveId) {
+        setError("Failed to log move");
+        return;
+      }
+
+      // Use ticket
+      const ticketUsed = useGameStore
+        .getState()
+        .useTicket(currentPlayer.id, selectedTicket);
+      if (!ticketUsed) {
+        setError("Failed to use ticket");
+        return;
+      }
+
+      // Next turn
+      nextTurn();
+
+      // Reset form
+      setToStation("");
+      setIntermediateStation("");
+      setSelectedTicket(null);
+
+      Alert.alert(
+        "Move Recorded",
+        `${currentPlayer.name} moved to station ${stationNum}`
+      );
     }
-
-    // Use ticket
-    const ticketUsed = useGameStore
-      .getState()
-      .useTicket(currentPlayer.id, selectedTicket);
-    if (!ticketUsed) {
-      setError("Failed to use ticket");
-      return;
-    }
-
-    // Next turn
-    nextTurn();
-
-    // Reset form
-    setToStation("");
-    setSelectedTicket(null);
-
-    Alert.alert(
-      "Move Recorded",
-      `${currentPlayer.name} moved to station ${stationNum}`
-    );
   };
 
   // Show PIN pad if Mr. X needs auth
@@ -194,19 +277,48 @@ export function MoveInput() {
       </View>
 
       {/* Station Input */}
-      <View style={styles.inputSection}>
-        <Text style={styles.label}>Move to Station:</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter station (1-199)"
-          keyboardType="number-pad"
-          value={toStation}
-          onChangeText={(text) => {
-            setToStation(text);
-            setError(null);
-          }}
-        />
-      </View>
+      {selectedTicket === "double" ? (
+        <View style={styles.inputSection}>
+          <Text style={styles.label}>Double Move - First Station:</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter intermediate station (1-199)"
+            keyboardType="number-pad"
+            value={intermediateStation}
+            onChangeText={(text) => {
+              setIntermediateStation(text);
+              setError(null);
+            }}
+          />
+          <Text style={[styles.label, { marginTop: 12 }]}>
+            Double Move - Final Station:
+          </Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter final station (1-199)"
+            keyboardType="number-pad"
+            value={toStation}
+            onChangeText={(text) => {
+              setToStation(text);
+              setError(null);
+            }}
+          />
+        </View>
+      ) : (
+        <View style={styles.inputSection}>
+          <Text style={styles.label}>Move to Station:</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter station (1-199)"
+            keyboardType="number-pad"
+            value={toStation}
+            onChangeText={(text) => {
+              setToStation(text);
+              setError(null);
+            }}
+          />
+        </View>
+      )}
 
       {/* Ticket Selector */}
       <View style={styles.ticketSection}>
@@ -228,6 +340,10 @@ export function MoveInput() {
                   if (available) {
                     setSelectedTicket(ticket.type);
                     setError(null);
+                    // Clear intermediate station when switching from double move
+                    if (ticket.type !== "double") {
+                      setIntermediateStation("");
+                    }
                   }
                 }}
                 disabled={!available}
@@ -252,12 +368,21 @@ export function MoveInput() {
       <TouchableOpacity
         style={[
           styles.submitButton,
-          (!toStation || !selectedTicket) && styles.submitButtonDisabled,
+          (!toStation ||
+            !selectedTicket ||
+            (selectedTicket === "double" && !intermediateStation)) &&
+            styles.submitButtonDisabled,
         ]}
         onPress={handleSubmit}
-        disabled={!toStation || !selectedTicket}
+        disabled={
+          !toStation ||
+          !selectedTicket ||
+          (selectedTicket === "double" && !intermediateStation)
+        }
       >
-        <Text style={styles.submitButtonText}>Submit Move</Text>
+        <Text style={styles.submitButtonText}>
+          {selectedTicket === "double" ? "Submit Double Move" : "Submit Move"}
+        </Text>
       </TouchableOpacity>
     </View>
   );
