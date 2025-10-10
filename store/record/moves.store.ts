@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { PlayerRole, TicketType } from "./game.store";
+import { useGameStore } from "./game.store";
 
 // ============================================
 // TYPES & INTERFACES
@@ -128,9 +129,15 @@ export const useMovesStore = create<MovesState>()((set, get) => ({
 
     const { revealRounds } = get();
 
-    // Determine visibility
-    const isVisible =
-      role === "detective" || isRevealRound(round, revealRounds);
+    // Determine visibility - for Mr. X, check if move round is in reveal rounds and <= current mrXRound
+    let isVisible: boolean;
+    if (role === "detective") {
+      isVisible = true; // Detective moves are always visible
+    } else {
+      // For Mr. X, get current mrXRound and check if this move should be visible
+      const { mrXRound } = useGameStore.getState();
+      isVisible = isRevealRound(round, revealRounds) && round <= mrXRound;
+    }
 
     const moveId = generateMoveId();
 
@@ -182,9 +189,17 @@ export const useMovesStore = create<MovesState>()((set, get) => ({
 
   // Get only Mr. X's visible moves (for detective view)
   getMrXVisibleMoves: (): Move[] => {
-    const { moves } = get();
+    const { moves, revealRounds } = get();
 
-    return moves.filter((move) => move.role === "mrX" && move.isVisible);
+    return moves.filter((move) => {
+      if (move.role !== "mrX") return false;
+      
+      // Get current Mr. X round from game store for visibility check
+      const { mrXRound } = useGameStore.getState();
+      
+      // Mr. X moves are visible if they are in reveal rounds up to current mrXRound
+      return isRevealRound(move.round, revealRounds) && move.round <= mrXRound;
+    });
   },
 
   // Get all Mr. X moves (for Mr. X authenticated view)
@@ -197,13 +212,14 @@ export const useMovesStore = create<MovesState>()((set, get) => ({
   // Get Mr. X's last revealed position
   getLastMrXRevealedPosition: (): number | null => {
     const visibleMoves = get().getMrXVisibleMoves();
-
-    // Edge case: No visible moves yet
-    if (visibleMoves.length === 0) return null;
-
-    // Get the most recent revealed move
-    const lastRevealed = visibleMoves[visibleMoves.length - 1];
-    return lastRevealed.toStation;
+    
+    if (visibleMoves.length === 0) {
+      return null;
+    }
+    
+    // Return the most recent visible move's toStation
+    const lastVisibleMove = visibleMoves[visibleMoves.length - 1];
+    return lastVisibleMove.toStation;
   },
 
   // Get Mr. X's current station (from latest move, visible or not)

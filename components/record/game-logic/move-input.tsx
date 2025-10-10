@@ -138,8 +138,9 @@ export function MoveInput() {
       return;
     }
 
-    // Get current round for logging
-    const { currentRound } = useGameStore.getState();
+    // Get current round for logging - use mrXRound for Mr. X, currentRound for detectives
+    const { currentRound, mrXRound } = useGameStore.getState();
+    const moveRound = currentPlayer.role === "mrX" ? mrXRound : currentRound;
 
     // Get from station (last move by this player)
     const { getLastMoveByPlayer } = useMovesStore.getState();
@@ -148,14 +149,14 @@ export function MoveInput() {
 
     // Handle double move - log two separate moves
     if (selectedTicket === "double" && intermediateStationNum !== null) {
-      // Log intermediate move first (always in current round)
+      // Log intermediate move first (in current Mr. X round)
       const intermediateMoveId = logMove(
         currentPlayer.id,
         currentPlayer.name,
         currentPlayer.role,
         intermediateStationNum,
         selectedTicket, // Use double ticket for both moves
-        currentRound,
+        moveRound,
         fromStation
       );
 
@@ -164,14 +165,14 @@ export function MoveInput() {
         return;
       }
 
-      // Log final move (in next round)
+      // Log final move (in next Mr. X round)
       const finalMoveId = logMove(
         currentPlayer.id,
         currentPlayer.name,
         currentPlayer.role,
         stationNum,
         selectedTicket, // Use double ticket for both moves
-        currentRound + 1, // Final move is in the next round
+        moveRound + 1, // Final move is in the next Mr. X round
         intermediateStationNum
       );
 
@@ -189,61 +190,74 @@ export function MoveInput() {
         return;
       }
 
-      // Next turn
-      nextTurn();
+      // For double moves, we need to manually increment Mr. X's round by 2
+      const gameStore = useGameStore.getState();
+      if (currentPlayer.role === "mrX") {
+        const newMrXRound = gameStore.mrXRound + 2;
+        useGameStore.setState({ mrXRound: newMrXRound });
+        
+        // Check if game should end
+        if (newMrXRound > 24) {
+          gameStore.endGame("detectives");
+          return;
+        }
+      }
+
+      // Move to next player (skip the normal nextTurn logic for double moves)
+      const { turnOrder, currentPlayerId } = gameStore;
+      const currentIndex = turnOrder.indexOf(currentPlayerId!);
+      const nextIndex = (currentIndex + 1) % turnOrder.length;
+      const nextPlayerId = turnOrder[nextIndex];
+      useGameStore.setState({ currentPlayerId: nextPlayerId });
+
+      Alert.alert(
+        "Success",
+        `Double move recorded! Intermediate: ${fromStation} -> ${intermediateStationNum} (Round ${moveRound}), Final: ${intermediateStationNum} -> ${stationNum} (Round ${moveRound + 1})`
+      );
 
       // Reset form
       setToStation("");
       setIntermediateStation("");
       setSelectedTicket(null);
-
-      Alert.alert(
-        "Double Move Recorded",
-        `${
-          currentPlayer.name
-        } moved from station ${fromStation} → ${intermediateStationNum} (Round ${currentRound}) → ${stationNum} (Round ${
-          currentRound + 1
-        })`
-      );
-    } else {
-      // Regular single move
-      const moveId = logMove(
-        currentPlayer.id,
-        currentPlayer.name,
-        currentPlayer.role,
-        stationNum,
-        selectedTicket,
-        currentRound,
-        fromStation
-      );
-
-      if (!moveId) {
-        setError("Failed to log move");
-        return;
-      }
-
-      // Use ticket
-      const ticketUsed = useGameStore
-        .getState()
-        .useTicket(currentPlayer.id, selectedTicket);
-      if (!ticketUsed) {
-        setError("Failed to use ticket");
-        return;
-      }
-
-      // Next turn
-      nextTurn();
-
-      // Reset form
-      setToStation("");
-      setIntermediateStation("");
-      setSelectedTicket(null);
-
-      Alert.alert(
-        "Move Recorded",
-        `${currentPlayer.name} moved to station ${stationNum}`
-      );
+      return;
     }
+
+    // Handle regular single move
+    const moveId = logMove(
+      currentPlayer.id,
+      currentPlayer.name,
+      currentPlayer.role,
+      stationNum,
+      selectedTicket,
+      moveRound,
+      fromStation
+    );
+
+    if (!moveId) {
+      setError("Failed to log move");
+      return;
+    }
+
+    // Use ticket
+    const ticketUsed = useGameStore
+      .getState()
+      .useTicket(currentPlayer.id, selectedTicket);
+    if (!ticketUsed) {
+      setError("Failed to use ticket");
+      return;
+    }
+
+    // For regular moves, use the normal nextTurn logic
+    nextTurn();
+
+    Alert.alert(
+      "Success",
+      `Move recorded! ${fromStation} -> ${stationNum} (Round ${moveRound})`
+    );
+
+    // Reset form
+    setToStation("");
+    setSelectedTicket(null);
   };
 
   // Show PIN pad if Mr. X needs auth

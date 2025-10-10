@@ -54,6 +54,7 @@ interface GameState {
   // State
   detectives: Detective[];
   mrX: MrX | null;
+  mrXRound: number; // New round counter for Mr. X
   currentRound: number;
   currentPlayerId: string | null;
   gameStatus: GameStatus;
@@ -78,7 +79,7 @@ interface GameState {
 // ============================================
 
 const createDetectiveTickets = (): TicketInventory => ({
-  taxi: 11,
+  taxi: 10,
   bus: 8,
   underground: 4,
   black: 0,
@@ -99,7 +100,11 @@ const generateId = (role: PlayerRole, index?: number): string => {
 };
 
 const isTransferableTicket = (ticketType: TicketType): boolean => {
-  return ticketType === "taxi" || ticketType === "bus" || ticketType === "underground";
+  return (
+    ticketType === "taxi" ||
+    ticketType === "bus" ||
+    ticketType === "underground"
+  );
 };
 
 // ============================================
@@ -110,6 +115,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   // Initial State
   detectives: [],
   mrX: null,
+  mrXRound: 1,
   currentRound: 1,
   currentPlayerId: null,
   gameStatus: "setup",
@@ -181,6 +187,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       mrX,
       turnOrder,
       gameStatus: "setup",
+      mrXRound: 1,
       currentRound: 1,
       currentPlayerId: null,
       winner: null,
@@ -211,8 +218,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   // Advance to next player's turn
-  nextTurn: () => {
-    const { currentPlayerId, turnOrder, currentRound, gameStatus } = get();
+  nextTurn: (isDoubleMove = false) => {
+    const { currentPlayerId, turnOrder, currentRound, mrXRound, gameStatus, mrX } = get();
 
     // Edge case: Can't advance if game not active
     if (gameStatus !== "active") {
@@ -235,31 +242,34 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
 
     const isLastPlayerInRound = currentIndex === turnOrder.length - 1;
+    const isMrX = currentPlayerId === mrX?.id;
 
-    if (isLastPlayerInRound) {
-      // Move to next round
-      const newRound = currentRound + 1;
+    if (isMrX) {
+      const roundIncrement = isDoubleMove ? 2 : 1;
+      const newMrXRound = mrXRound + roundIncrement;
+      set({ mrXRound: newMrXRound });
 
-      // Edge case: Check if game should end (24 rounds max)
-      if (newRound > 24) {
-        set({
-          gameStatus: "finished",
-          winner: "mrX", // Mr. X wins by evading for 24 rounds
-          currentPlayerId: null,
-        });
+      if (newMrXRound > 24) {
+        get().endGame("detectives");
         return;
       }
-
-      set({
-        currentRound: newRound,
-        currentPlayerId: turnOrder[0], // Back to Mr. X
-      });
-    } else {
-      // Move to next player in current round
-      set({
-        currentPlayerId: turnOrder[currentIndex + 1],
-      });
     }
+
+    if (isLastPlayerInRound) {
+      // Move to next round for detectives
+      const newRound = currentRound + 1;
+      set({ currentRound: newRound });
+
+      if (newRound > 22) {
+        get().endGame("mrX");
+        return;
+      }
+    }
+
+    // Set next player
+    const nextIndex = (currentIndex + 1) % turnOrder.length;
+    const nextPlayerId = turnOrder[nextIndex];
+    set({ currentPlayerId: nextPlayerId });
   },
 
   // Use a ticket for a player
@@ -332,7 +342,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
             : d
         ),
       });
-      
+
       // Transfer the used ticket to Mr. X (only for transferable tickets)
       get().transferTicketToMrX(ticketType);
     }
