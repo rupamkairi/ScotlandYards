@@ -109,29 +109,29 @@ _Priority: MEDIUM - Important for fair play_
 
 ### **3.1 PIN Protection System**
 
-- [ ] **PIN-001**: PIN management
-  - [ ] Implement 4-digit PIN creation (1000-9999)
-  - [ ] Store PIN in plain text (per requirements)
-  - [ ] Add PIN change functionality
-  - [ ] Implement PIN attempt tracking
-- [ ] **PIN-002**: Session management
-  - [ ] Create 5-minute session tokens
-  - [ ] Implement session timeout logic
-  - [ ] Add PIN verification UI
-  - [ ] Handle failed PIN attempts
+- [x] **PIN-001**: PIN management
+  - [x] Implement 4-digit PIN creation (1000-9999)
+  - [x] Store PIN in plain text (per requirements)
+  - [x] Add PIN change functionality
+  - [x] Implement PIN attempt tracking
+- [x] **PIN-002**: Session management
+  - [x] Create 5-minute session tokens
+  - [x] Implement session timeout logic
+  - [x] Add PIN verification UI
+  - [x] Handle failed PIN attempts
 
 ### **3.2 Access Control**
 
-- [ ] **AC-001**: Mr X move protection
-  - [ ] PIN prompt for Mr X move creation
-  - [ ] PIN prompt for viewing Mr X details
-  - [ ] PIN prompt for game review access
-  - [ ] Session-based access (5 minutes)
-- [ ] **AC-002**: Data visibility controls
-  - [ ] Hide Mr X location from detectives
-  - [ ] Show only ticket types, not destinations
-  - [ ] Control revelation visibility
-  - [ ] Manage game review access levels
+- [x] **AC-001**: Mr X move protection
+  - [x] PIN prompt for Mr X move creation
+  - [x] PIN prompt for viewing Mr X details
+  - [x] PIN prompt for game review access
+  - [x] Session-based access (5 minutes)
+- [x] **AC-002**: Data visibility controls
+  - [x] Hide Mr X location from detectives
+  - [x] Show only ticket types, not destinations
+  - [x] Control revelation visibility
+  - [x] Manage game review access levels
 
 ---
 
