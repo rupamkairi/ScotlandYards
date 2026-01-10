@@ -1,4 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
@@ -10,19 +10,11 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import database from "../services/database";
+import { useDatabase } from "../providers/DatabaseProvider";
 import { createSecurityService } from "../services/security";
 
-type GameSetupData = {
-  gameName: string;
-  playerCount: number;
-  mrxName: string;
-  detectiveNames: string[];
-  detectiveColors: string[];
-};
-
 const GameSetupScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const { database } = useDatabase();
   const securityService = createSecurityService();
 
   const [gameName, setGameName] = useState("");
@@ -103,6 +95,11 @@ const GameSetupScreen: React.FC = () => {
   const handleCreateGame = async () => {
     if (!validateSetup()) return;
 
+    if (!database) {
+      Alert.alert("Error", "Database not available. Please try again.");
+      return;
+    }
+
     setIsCreating(true);
 
     try {
@@ -131,7 +128,7 @@ const GameSetupScreen: React.FC = () => {
       Alert.alert(
         "Game Created Successfully!",
         `Game PIN: ${gamePin}\nSave this PIN to access Mr X features.`,
-        [{ text: "OK", onPress: () => navigation.goBack() }]
+        [{ text: "OK", onPress: () => router.back() }]
       );
     } catch (error) {
       console.error("Error creating game:", error);

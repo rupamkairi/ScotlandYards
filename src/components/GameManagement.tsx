@@ -112,8 +112,7 @@ const GameManagement: React.FC<GameManagementProps> = ({
 
   const handleDeleteGame = async (game: Game) => {
     try {
-      // Note: This would need a deleteGame method in database
-      // await database.deleteGame(game.id);
+      await database.deleteGame(game.id);
       await loadGames();
       setShowDeleteModal(false);
       setSelectedGame(null);

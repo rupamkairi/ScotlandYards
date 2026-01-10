@@ -39,8 +39,21 @@ export default function DashboardScreen() {
   }, [isInitialized, loadDashboardData]);
 
   const handleCreateGame = () => {
-    // Navigate to game setup (we'll need to create this screen)
-    Alert.alert("Create Game", "Game setup screen will be implemented next");
+    // Navigate to game setup screen
+    router.push("/game-setup");
+  };
+
+  const handleGamePress = (game: Game) => {
+    if (game.status === "in_progress") {
+      // Navigate to the play screen
+      router.push("/(tabs)/play");
+    } else if (game.status === "setup") {
+      // Navigate to game setup to continue setup
+      router.push("/game-setup");
+    } else {
+      // For finished games, navigate to games list for now
+      router.push("/(tabs)/games");
+    }
   };
 
   const handleResumeGame = (game: Game) => {
@@ -154,9 +167,7 @@ export default function DashboardScreen() {
               <TouchableOpacity
                 key={game.id}
                 style={styles.recentGameItem}
-                onPress={() =>
-                  game.status === "in_progress" ? handleResumeGame(game) : null
-                }
+                onPress={() => handleGamePress(game)}
               >
                 <View style={styles.recentGameInfo}>
                   <Text style={styles.recentGameName}>{game.name}</Text>

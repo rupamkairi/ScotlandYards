@@ -1,11 +1,33 @@
 import GameManagement from "@/src/components/GameManagement";
 import { useDatabase } from "@/src/providers/DatabaseProvider";
+import { Game } from "@/src/services/database";
+import { router } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function GamesScreen() {
   const { isInitialized, error } = useDatabase();
+
+  const handleGameSelect = (game: Game) => {
+    if (game.status === "in_progress") {
+      router.push("/(tabs)/play");
+    } else if (game.status === "setup") {
+      router.push("/game-setup");
+    } else {
+      // For finished games, could navigate to review screen
+      router.push("/(tabs)/games");
+    }
+  };
+
+  const handleGameResume = (game: Game) => {
+    router.push("/(tabs)/play");
+  };
+
+  const handleGameReview = (game: Game) => {
+    // Could navigate to a review screen in the future
+    console.log("Review game:", game.name);
+  };
 
   if (error) {
     return (
@@ -31,7 +53,11 @@ export default function GamesScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <GameManagement />
+        <GameManagement
+          onGameSelect={handleGameSelect}
+          onGameResume={handleGameResume}
+          onGameReview={handleGameReview}
+        />
       </View>
     </SafeAreaView>
   );

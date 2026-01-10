@@ -19,6 +19,7 @@ export interface Database {
     status: GameStatus,
     result?: GameResult
   ) => Promise<void>;
+  deleteGame: (id: number) => Promise<void>;
   // Player methods
   addPlayer: (
     gameId: number,
@@ -263,6 +264,17 @@ class SQLiteDatabase implements Database {
       );
     } catch (error) {
       console.error("Error updating game status:", error);
+      throw error;
+    }
+  }
+
+  async deleteGame(id: number): Promise<void> {
+    if (!this.db) throw new Error("Database not initialized");
+
+    try {
+      await this.db.runAsync("DELETE FROM games WHERE id = ?", [id]);
+    } catch (error) {
+      console.error("Error deleting game:", error);
       throw error;
     }
   }
