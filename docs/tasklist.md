@@ -12,46 +12,46 @@ _Priority: CRITICAL - Must complete before Phase 2_
 
 ### **1.1 Type Safety Fixes**
 
-- [ ] **TS-001**: Fix TypeScript compilation errors (47 total)
-  - [ ] Export all types from database service (GameStatus, PlayerRole, TransportType, GameResult)
-  - [ ] Update expo-sqlite API usage (v14 compatibility)
-  - [ ] Add proper SQLite transaction interfaces
-  - [ ] Replace all implicit `any` types with proper typing
-- [ ] **TS-002**: Add runtime type validation guards
-  - [ ] Create `isValidGameStatus()` type guard
-  - [ ] Create `isValidTransportType()` type guard
-  - [ ] Create `isValidPlayerRole()` type guard
-- [ ] **TS-003**: Implement proper database row mapping
-  - [ ] Create `DatabaseRow` interfaces
-  - [ ] Implement `mapRowToGame()` function
-  - [ ] Implement `mapRowToPlayer()` function
-  - [ ] Implement `mapRowToMove()` function
+- [x] **TS-001**: Fix TypeScript compilation errors (47 total)
+  - [x] Export all types from database service (GameStatus, PlayerRole, TransportType, GameResult)
+  - [x] Update expo-sqlite API usage (v14 compatibility)
+  - [x] Add proper SQLite transaction interfaces
+  - [x] Replace all implicit `any` types with proper typing
+- [x] **TS-002**: Add runtime type validation guards
+  - [x] Create `isValidGameStatus()` type guard
+  - [x] Create `isValidTransportType()` type guard
+  - [x] Create `isValidPlayerRole()` type guard
+- [x] **TS-003**: Implement proper database row mapping
+  - [x] Create `DatabaseRow` interfaces
+  - [x] Implement `mapRowToGame()` function
+  - [x] Implement `mapRowToPlayer()` function
+  - [x] Implement `mapRowToMove()` function
 
 ### **1.2 Core Data Structures**
 
-- [ ] **DS-001**: Create London board graph data
-  - [ ] Define 199 stations with coordinates
-  - [ ] Map all taxi connections (yellow lines)
-  - [ ] Map all bus connections (green lines)
-  - [ ] Map all underground connections (red lines)
-  - [ ] Map Thames ferry crossings (black lines)
-- [ ] **DS-002**: Implement board validation utilities
-  - [ ] `getConnectedStations(stationId, transportType)`
-  - [ ] `isValidMove(from, to, transportType)`
-  - [ ] `getAvailableTransportTypes(stationId)`
-  - [ ] `getStationNeighbors(stationId)`
+- [x] **DS-001**: Create London board graph data
+  - [x] Define 199 stations with coordinates
+  - [x] Map all taxi connections (yellow lines)
+  - [x] Map all bus connections (green lines)
+  - [x] Map all underground connections (red lines)
+  - [x] Map Thames ferry crossings (black lines)
+- [x] **DS-002**: Implement board validation utilities
+  - [x] `getConnectedStations(stationId, transportType)`
+  - [x] `isValidMove(from, to, transportType)`
+  - [x] `getAvailableTransportTypes(stationId)`
+  - [x] `getStationNeighbors(stationId)`
 
 ### **1.3 Database Schema Completion**
 
-- [ ] **DB-001**: Add missing database fields
-  - [ ] Add `mrxPin` field to games table
-  - [ ] Add `notes` field to games table
-  - [ ] Create `revelations` table
-  - [ ] Create `game_events` audit table
-- [ ] **DB-002**: Implement database migrations
-  - [ ] Create migration system for schema updates
-  - [ ] Add version tracking to database
-  - [ ] Test forward/backward compatibility
+- [x] **DB-001**: Add missing database fields
+  - [x] Add `mrxPin` field to games table
+  - [x] Add `notes` field to games table
+  - [x] Create `revelations` table
+  - [x] Create `game_events` audit table
+- [x] **DB-002**: Implement database migrations
+  - [x] Create migration system for schema updates
+  - [x] Add version tracking to database
+  - [x] Test forward/backward compatibility
 
 ---
 
