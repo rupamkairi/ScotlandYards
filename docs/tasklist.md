@@ -141,47 +141,47 @@ _Priority: HIGH - User experience_
 
 ### **4.1 Core Game Components**
 
-- [ ] **UI-001**: Game setup screens
-  - [ ] New game creation form
-  - [ ] Player management interface
-  - [ ] Color selection for detectives
-  - [ ] Starting position picker
-- [ ] **UI-002**: Active game interface
-  - [ ] Current player indicator
-  - [ ] Move entry form
-  - [ ] Station picker modal (199 stations)
-  - [ ] Ticket display boards per player
-- [ ] **UI-003**: Board visualization
-  - [ ] London map display
-  - [ ] Player position markers
-  - [ ] Transport route highlighting
-  - [ ] Revelation indicators
+- [x] **UI-001**: Game setup screens
+  - [x] New game creation form
+  - [x] Player management interface
+  - [x] Color selection for detectives
+  - [x] Starting position picker
+- [x] **UI-002**: Active game interface
+  - [x] Current player indicator
+  - [x] Move entry form
+  - [x] Station picker modal (199 stations)
+  - [x] Ticket display boards per player
+- [x] **UI-003**: Board visualization
+  - [x] London map display
+  - [x] Player position markers
+  - [x] Transport route highlighting
+  - [x] Revelation indicators
 
 ### **4.2 Game Management UI**
 
-- [ ] **GM-001**: Game list and management
-  - [ ] Games list screen
-  - [ ] Game status indicators
-  - [ ] Resume/review/delete actions
-  - [ ] Game search and filtering
-- [ ] **GM-002**: Game review interface
-  - [ ] Move timeline display
-  - [ ] Replay controls (play/pause/next/prev)
-  - [ ] Round/turn scrubber
-  - [ ] Game statistics view
+- [x] **GM-001**: Game list and management
+  - [x] Games list screen
+  - [x] Game status indicators
+  - [x] Resume/review/delete actions
+  - [x] Game search and filtering
+- [x] **GM-002**: Game review interface
+  - [x] Move timeline display
+  - [x] Replay controls (play/pause/next/prev)
+  - [x] Round/turn scrubber
+  - [x] Game statistics view
 
 ### **4.3 Interactive Components**
 
-- [ ] **IC-001**: Move interaction
-  - [ ] Transport type selector
-  - [ ] From/to station pickers
-  - [ ] Move validation feedback
-  - [ ] Double-move interface
-- [ ] **IC-002**: Alert system
-  - [ ] Caught detection alerts
-  - [ ] Revelation notifications
-  - [ ] Ticket exhaustion warnings
-  - [ ] Game over modals
+- [x] **IC-001**: Move interaction
+  - [x] Transport type selector
+  - [x] From/to station pickers
+  - [x] Move validation feedback
+  - [x] Double-move interface
+- [x] **IC-002**: Alert system
+  - [x] Caught detection alerts
+  - [x] Revelation notifications
+  - [x] Ticket exhaustion warnings
+  - [x] Game over modals
 
 ---
 
