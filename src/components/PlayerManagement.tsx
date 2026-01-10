@@ -1,19 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
   Alert,
   FlatList,
   Modal,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import database from '../services/database';
-import { londonBoard } from '../data/board';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import database from "../services/database";
 
 type PlayerManagementProps = {
   gameId: number;
@@ -29,18 +28,20 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
   const [loading, setLoading] = useState(true);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newPlayerName, setNewPlayerName] = useState('');
-  const [newPlayerRole, setNewPlayerRole] = useState<'detective' | 'mrx'>('detective');
-  const [newPlayerColor, setNewPlayerColor] = useState('red');
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [newPlayerRole, setNewPlayerRole] = useState<"detective" | "mrx">(
+    "detective"
+  );
+  const [newPlayerColor, setNewPlayerColor] = useState("red");
 
   const availableColors = [
-    { name: 'Red', value: 'red' },
-    { name: 'Blue', value: 'blue' },
-    { name: 'Green', value: 'green' },
-    { name: 'Yellow', value: 'yellow' },
-    { name: 'Purple', value: 'purple' },
-    { name: 'Orange', value: 'orange' },
-    { name: 'Pink', value: 'pink' },
+    { name: "Red", value: "red" },
+    { name: "Blue", value: "blue" },
+    { name: "Green", value: "green" },
+    { name: "Yellow", value: "yellow" },
+    { name: "Purple", value: "purple" },
+    { name: "Orange", value: "orange" },
+    { name: "Pink", value: "pink" },
   ];
 
   useEffect(() => {
@@ -54,8 +55,8 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
       setPlayers(gamePlayers);
       onPlayersChange?.(gamePlayers);
     } catch (error) {
-      console.error('Error loading players:', error);
-      Alert.alert('Error', 'Failed to load players');
+      console.error("Error loading players:", error);
+      Alert.alert("Error", "Failed to load players");
     } finally {
       setLoading(false);
     }
@@ -63,41 +64,46 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
 
   const handleAddPlayer = async () => {
     if (!newPlayerName.trim()) {
-      Alert.alert('Error', 'Please enter a player name');
+      Alert.alert("Error", "Please enter a player name");
       return;
     }
 
     try {
-      await database.addPlayer(gameId, newPlayerName, newPlayerRole, newPlayerColor);
-      setNewPlayerName('');
+      await database.addPlayer(
+        gameId,
+        newPlayerName,
+        newPlayerRole,
+        newPlayerColor
+      );
+      setNewPlayerName("");
       setShowAddModal(false);
       await loadPlayers();
-      
-      Alert.alert('Success', 'Player added successfully');
+
+      Alert.alert("Success", "Player added successfully");
     } catch (error) {
-      console.error('Error adding player:', error);
-      Alert.alert('Error', 'Failed to add player');
+      console.error("Error adding player:", error);
+      Alert.alert("Error", "Failed to add player");
     }
   };
 
   const handleRemovePlayer = async (player: Player) => {
     Alert.alert(
-      'Remove Player',
+      "Remove Player",
       `Are you sure you want to remove ${player.name}?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Remove',
-          style: 'destructive',
+          text: "Remove",
+          style: "destructive",
           onPress: async () => {
             try {
               // Note: This would need a deletePlayer method in database
               // await database.removePlayer(player.id);
               await loadPlayers();
-              Alert.alert('Success', 'Player removed successfully');
+              Alert.alert("Success", "Player removed successfully");
             } catch (error) {
-              console.error('Error removing player:', error);
-              Alert.alert('Error', 'Failed to remove player');
+              console.error("Error removing player:", error);
+              Alert.alert("Error", "Failed to remove player");
             }
           },
         },
@@ -119,45 +125,50 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
       // await database.updatePlayer(editingPlayer.id, editingPlayer);
       setEditingPlayer(null);
       await loadPlayers();
-      Alert.alert('Success', 'Player updated successfully');
+      Alert.alert("Success", "Player updated successfully");
     } catch (error) {
-      console.error('Error updating player:', error);
-      Alert.alert('Error', 'Failed to update player');
+      console.error("Error updating player:", error);
+      Alert.alert("Error", "Failed to update player");
     }
   };
 
   const renderPlayer = ({ item }: { item: Player }) => (
     <View style={styles.playerCard}>
       <View style={styles.playerInfo}>
-        <View style={[styles.playerAvatar, { backgroundColor: item.color || '#ccc' }]}>
+        <View
+          style={[
+            styles.playerAvatar,
+            { backgroundColor: item.color || "#ccc" },
+          ]}
+        >
           <Text style={styles.avatarText}>
             {item.name.charAt(0).toUpperCase()}
           </Text>
         </View>
-        
+
         <View style={styles.playerDetails}>
           <Text style={styles.playerName}>{item.name}</Text>
           <Text style={styles.playerRole}>
-            {item.role === 'mrx' ? 'Mr X' : `Detective`}
-            {item.isBobby && ' (Bobby)'}
+            {item.role === "mrx" ? "Mr X" : `Detective`}
+            {item.isBobby && " (Bobby)"}
           </Text>
-          
+
           {item.currentStation && (
             <Text style={styles.stationInfo}>
               Station: {item.currentStation}
             </Text>
           )}
-          
+
           <View style={styles.ticketInfo}>
             <Text style={styles.ticketText}>
-              🚕 {item.taxiTickets} | 🚌 {item.busTickets} | 
-              🚇 {item.undergroundTickets} | 🎫 {item.blackTickets}
+              🚕 {item.taxiTickets} | 🚌 {item.busTickets} | 🚇{" "}
+              {item.undergroundTickets} | 🎫 {item.blackTickets}
               {item.doubleTickets > 0 && ` | ✌ ${item.doubleTickets}`}
             </Text>
           </View>
         </View>
       </View>
-      
+
       <View style={styles.playerActions}>
         <TouchableOpacity
           style={styles.actionButton}
@@ -165,8 +176,8 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
         >
           <Ionicons name="pencil" size={20} color="#007AFF" />
         </TouchableOpacity>
-        
-        {item.role !== 'mrx' && (
+
+        {item.role !== "mrx" && (
           <TouchableOpacity
             style={[styles.actionButton, styles.deleteButton]}
             onPress={() => handleRemovePlayer(item)}
@@ -188,7 +199,7 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
             style={[
               styles.colorOption,
               { backgroundColor: color.value },
-              newPlayerColor === color.value && styles.selectedColor
+              newPlayerColor === color.value && styles.selectedColor,
             ]}
             onPress={() => setNewPlayerColor(color.value)}
           >
@@ -230,15 +241,11 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
       />
 
       {/* Add Player Modal */}
-      <Modal
-        visible={showAddModal}
-        animationType="slide"
-        transparent={true}
-      >
+      <Modal visible={showAddModal} animationType="slide" transparent={true}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Add New Player</Text>
-            
+
             <View style={styles.inputGroup}>
               <Text style={styles.modalLabel}>Name:</Text>
               <TextInput
@@ -256,26 +263,26 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
                 <TouchableOpacity
                   style={[
                     styles.roleButton,
-                    newPlayerRole === 'detective' && styles.selectedRole
+                    newPlayerRole === "detective" && styles.selectedRole,
                   ]}
-                  onPress={() => setNewPlayerRole('detective')}
+                  onPress={() => setNewPlayerRole("detective")}
                 >
                   <Text style={styles.roleButtonText}>Detective</Text>
                 </TouchableOpacity>
-                
+
                 <TouchableOpacity
                   style={[
                     styles.roleButton,
-                    newPlayerRole === 'mrx' && styles.selectedRole
+                    newPlayerRole === "mrx" && styles.selectedRole,
                   ]}
-                  onPress={() => setNewPlayerRole('mrx')}
+                  onPress={() => setNewPlayerRole("mrx")}
                 >
                   <Text style={styles.roleButtonText}>Mr X</Text>
                 </TouchableOpacity>
               </View>
             </View>
 
-            {newPlayerRole === 'detective' && renderColorPicker()}
+            {newPlayerRole === "detective" && renderColorPicker()}
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -284,7 +291,7 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
               >
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              
+
               <TouchableOpacity
                 style={[styles.modalButton, styles.confirmButton]}
                 onPress={handleAddPlayer}
@@ -298,21 +305,19 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
 
       {/* Edit Player Modal */}
       {editingPlayer && (
-        <Modal
-          visible={true}
-          animationType="slide"
-          transparent={true}
-        >
+        <Modal visible={true} animationType="slide" transparent={true}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Edit Player</Text>
-              
+
               <View style={styles.inputGroup}>
                 <Text style={styles.modalLabel}>Name:</Text>
                 <TextInput
                   style={styles.modalInput}
                   value={editingPlayer.name}
-                  onChangeText={(text) => setEditingPlayer({ ...editingPlayer, name: text })}
+                  onChangeText={(text) =>
+                    setEditingPlayer({ ...editingPlayer, name: text })
+                  }
                   maxLength={20}
                 />
               </View>
@@ -324,7 +329,7 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
                 >
                   <Text style={styles.cancelButtonText}>Cancel</Text>
                 </TouchableOpacity>
-                
+
                 <TouchableOpacity
                   style={[styles.modalButton, styles.confirmButton]}
                   onPress={handleSaveEdit}
@@ -333,8 +338,9 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
                 </TouchableOpacity>
               </View>
             </View>
-        </View>
-      </Modal>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 };
@@ -342,34 +348,34 @@ const PlayerManagement: React.FC<PlayerManagementProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     padding: 20,
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    borderBottomColor: "#e0e0e0",
   },
   title: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
+    fontWeight: "bold",
+    color: "#333",
   },
   addButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: "#007AFF",
     width: 40,
     height: 40,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   playerList: {
     flex: 1,
@@ -378,12 +384,12 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   playerCard: {
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 10,
     padding: 15,
     marginBottom: 15,
-    flexDirection: 'row',
-    shadowColor: '#000',
+    flexDirection: "row",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -391,39 +397,39 @@ const styles = StyleSheet.create({
   },
   playerInfo: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   playerAvatar: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 15,
   },
   avatarText: {
-    color: 'white',
+    color: "white",
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   playerDetails: {
     flex: 1,
   },
   playerName: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
+    fontWeight: "bold",
+    color: "#333",
     marginBottom: 5,
   },
   playerRole: {
     fontSize: 14,
-    color: '#666',
+    color: "#666",
     marginBottom: 5,
   },
   stationInfo: {
     fontSize: 12,
-    color: '#999',
+    color: "#999",
     marginBottom: 5,
   },
   ticketInfo: {
@@ -431,11 +437,11 @@ const styles = StyleSheet.create({
   },
   ticketText: {
     fontSize: 12,
-    color: '#666',
+    color: "#666",
   },
   playerActions: {
-    flexDirection: 'column',
-    justifyContent: 'center',
+    flexDirection: "column",
+    justifyContent: "center",
     paddingLeft: 15,
   },
   actionButton: {
@@ -444,27 +450,27 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   deleteButton: {
-    backgroundColor: '#ffebee',
+    backgroundColor: "#ffebee",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalContent: {
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 15,
     padding: 25,
-    width: '90%',
+    width: "90%",
     maxWidth: 400,
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: 20,
-    textAlign: 'center',
-    color: '#333',
+    textAlign: "center",
+    color: "#333",
   },
   inputGroup: {
     marginBottom: 20,
@@ -472,18 +478,18 @@ const styles = StyleSheet.create({
   modalLabel: {
     fontSize: 16,
     marginBottom: 8,
-    color: '#333',
+    color: "#333",
   },
   modalInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
-    backgroundColor: '#f9f9f9',
+    backgroundColor: "#f9f9f9",
   },
   roleButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginTop: 10,
   },
   roleButton: {
@@ -491,49 +497,49 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     marginRight: 10,
   },
   selectedRole: {
-    borderColor: '#007AFF',
-    backgroundColor: '#007AFF',
+    borderColor: "#007AFF",
+    backgroundColor: "#007AFF",
   },
   roleButtonText: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   colorPickerContainer: {
     marginTop: 15,
   },
   colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: 10,
   },
   colorOption: {
     width: 60,
     height: 40,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 10,
     marginBottom: 10,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: "transparent",
   },
   selectedColor: {
-    borderColor: '#007AFF',
+    borderColor: "#007AFF",
     borderWidth: 3,
   },
   colorText: {
-    color: 'white',
+    color: "white",
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginTop: 25,
   },
   modalButton: {
@@ -543,21 +549,21 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
   },
   cancelButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: "#ccc",
   },
   confirmButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: "#007AFF",
   },
   cancelButtonText: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 16,
-    color: '#333',
+    color: "#333",
   },
   confirmButtonText: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 16,
-    color: 'white',
-    fontWeight: 'bold',
+    color: "white",
+    fontWeight: "bold",
   },
 });
 
