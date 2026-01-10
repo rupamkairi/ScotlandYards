@@ -251,7 +251,7 @@ const GameSetupScreen: React.FC = () => {
             <Text style={styles.pinTitle}>Game PIN</Text>
             <Text style={styles.pinValue}>{pin}</Text>
             <Text style={styles.pinNote}>
-              Save this PIN securely. It's required for Mr X features.
+              Save this PIN securely. It&apos;s required for Mr X features.
             </Text>
           </View>
         )}

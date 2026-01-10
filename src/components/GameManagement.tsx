@@ -12,8 +12,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import database from "../services/database";
-import { Game, GameStatus } from "../types";
+import { useDatabase } from "../providers/DatabaseProvider";
+import { Game, GameStatus } from "../services/database";
 
 type GameManagementProps = {
   onGameSelect?: (game: Game) => void;
@@ -26,6 +26,7 @@ const GameManagement: React.FC<GameManagementProps> = ({
   onGameResume,
   onGameReview,
 }) => {
+  const { database } = useDatabase();
   const [games, setGames] = useState<Game[]>([]);
   const [filteredGames, setFilteredGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);

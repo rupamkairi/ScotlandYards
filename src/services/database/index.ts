@@ -13,6 +13,7 @@ export interface Database {
   // Game methods
   createGame: (name: string) => Promise<number>;
   getGame: (id: number) => Promise<Game | null>;
+  getAllGames: () => Promise<Game[]>;
   updateGameStatus: (
     gameId: number,
     status: GameStatus,
@@ -28,6 +29,10 @@ export interface Database {
   getPlayers: (gameId: number) => Promise<Player[]>;
   // Move methods
   recordMove: (move: Omit<Move, "id" | "createdAt">) => Promise<number>;
+  addMove: (
+    gameId: number,
+    move: Omit<Move, "id" | "createdAt" | "gameId">
+  ) => Promise<number>;
   getMoves: (gameId: number) => Promise<Move[]>;
   // Ticket methods
   updatePlayerTickets: (
@@ -45,6 +50,8 @@ export interface Game {
   currentRound: number;
   currentTurn: number; // 0 = Mr. X, 1-5 = Detectives
   result: GameResult | null;
+  mrxPin?: string | null;
+  notes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -87,154 +94,159 @@ export interface TicketCount {
 
 // SQLite database implementation
 class SQLiteDatabase implements Database {
-  private db: SQLite.WebSQLDatabase | null = null;
+  private db: SQLite.SQLiteDatabase | null = null;
 
   async init(): Promise<void> {
-    this.db = SQLite.openDatabase("scotland_yard.db");
-    await this.initSchema();
+    try {
+      this.db = await SQLite.openDatabaseAsync("scotland_yard.db");
+      await this.initSchema();
+    } catch (error) {
+      console.error("Error initializing database:", error);
+      throw error;
+    }
   }
 
   async close(): Promise<void> {
-    // No explicit close needed for WebSQL
     this.db = null;
   }
 
   private async initSchema(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          // Games table
-          tx.executeSql(
-            `CREATE TABLE IF NOT EXISTS games (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              name TEXT NOT NULL,
-              status TEXT NOT NULL DEFAULT 'setup',
-              current_round INTEGER NOT NULL DEFAULT 1,
-              current_turn INTEGER NOT NULL DEFAULT 0,
-              result TEXT,
-              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-            )`
-          );
+    try {
+      // Games table
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS games (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'setup',
+          current_round INTEGER NOT NULL DEFAULT 1,
+          current_turn INTEGER NOT NULL DEFAULT 0,
+          result TEXT,
+          mrx_pin TEXT,
+          notes TEXT,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
 
-          // Players table
-          tx.executeSql(
-            `CREATE TABLE IF NOT EXISTS players (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              game_id INTEGER NOT NULL,
-              name TEXT NOT NULL,
-              role TEXT NOT NULL,
-              color TEXT,
-              current_station INTEGER,
-              is_bobby BOOLEAN NOT NULL DEFAULT 0,
-              taxi_tickets INTEGER NOT NULL DEFAULT 0,
-              bus_tickets INTEGER NOT NULL DEFAULT 0,
-              underground_tickets INTEGER NOT NULL DEFAULT 0,
-              black_tickets INTEGER NOT NULL DEFAULT 0,
-              double_tickets INTEGER NOT NULL DEFAULT 0,
-              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-              FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE
-            )`
-          );
+      // Players table
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS players (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          game_id INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          role TEXT NOT NULL,
+          color TEXT,
+          current_station INTEGER,
+          is_bobby BOOLEAN NOT NULL DEFAULT 0,
+          taxi_tickets INTEGER NOT NULL DEFAULT 0,
+          bus_tickets INTEGER NOT NULL DEFAULT 0,
+          underground_tickets INTEGER NOT NULL DEFAULT 0,
+          black_tickets INTEGER NOT NULL DEFAULT 0,
+          double_tickets INTEGER NOT NULL DEFAULT 0,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE
+        );
+      `);
 
-          // Moves table
-          tx.executeSql(
-            `CREATE TABLE IF NOT EXISTS moves (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              game_id INTEGER NOT NULL,
-              player_id INTEGER NOT NULL,
-              round INTEGER NOT NULL,
-              turn INTEGER NOT NULL,
-              from_station INTEGER,
-              to_station INTEGER NOT NULL,
-              ticket_type TEXT NOT NULL,
-              is_revealed BOOLEAN NOT NULL DEFAULT 0,
-              is_double_move BOOLEAN NOT NULL DEFAULT 0,
-              is_revelation BOOLEAN NOT NULL DEFAULT 0,
-              notes TEXT,
-              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-              FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
-              FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
-            )`
-          );
-        },
-        (error) => {
-          console.error("Error initializing database:", error);
-          reject(error);
-        },
-        () => {
-          console.log("Database initialized successfully");
-          resolve();
-        }
-      );
-    });
+      // Moves table
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS moves (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          game_id INTEGER NOT NULL,
+          player_id INTEGER NOT NULL,
+          round INTEGER NOT NULL,
+          turn INTEGER NOT NULL,
+          from_station INTEGER,
+          to_station INTEGER NOT NULL,
+          ticket_type TEXT NOT NULL,
+          is_revealed BOOLEAN NOT NULL DEFAULT 0,
+          is_double_move BOOLEAN NOT NULL DEFAULT 0,
+          is_revelation BOOLEAN NOT NULL DEFAULT 0,
+          notes TEXT,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
+          FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
+        );
+      `);
+
+      console.log("Database initialized successfully");
+    } catch (error) {
+      console.error("Error initializing schema:", error);
+      throw error;
+    }
   }
 
   // Game methods
   async createGame(name: string): Promise<number> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "INSERT INTO games (name, status) VALUES (?, ?)",
-            [name, "setup"],
-            (_, result) => {
-              resolve(result.insertId!);
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      const result = await this.db.runAsync(
+        "INSERT INTO games (name, status) VALUES (?, ?)",
+        [name, "setup"]
       );
-    });
+      return result.lastInsertRowId!;
+    } catch (error) {
+      console.error("Error creating game:", error);
+      throw error;
+    }
   }
 
   async getGame(id: number): Promise<Game | null> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "SELECT * FROM games WHERE id = ?",
-            [id],
-            (_, { rows }) => {
-              const game = rows.length > 0 ? rows.item(0) : null;
-              if (game) {
-                resolve({
-                  id: game.id,
-                  name: game.name,
-                  status: game.status,
-                  currentRound: game.current_round,
-                  currentTurn: game.current_turn,
-                  result: game.result,
-                  createdAt: game.created_at,
-                  updatedAt: game.updated_at,
-                });
-              } else {
-                resolve(null);
-              }
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      const result = await this.db.getFirstAsync(
+        "SELECT * FROM games WHERE id = ?",
+        [id]
       );
-    });
+
+      if (!result) return null;
+
+      return {
+        id: result.id,
+        name: result.name,
+        status: result.status,
+        currentRound: result.current_round,
+        currentTurn: result.current_turn,
+        result: result.result,
+        mrxPin: result.mrx_pin,
+        notes: result.notes,
+        createdAt: result.created_at,
+        updatedAt: result.updated_at,
+      };
+    } catch (error) {
+      console.error("Error getting game:", error);
+      throw error;
+    }
+  }
+
+  async getAllGames(): Promise<Game[]> {
+    if (!this.db) throw new Error("Database not initialized");
+
+    try {
+      const result = await this.db.getAllAsync(
+        "SELECT * FROM games ORDER BY created_at DESC"
+      );
+
+      return result.map((row: any) => ({
+        id: row.id,
+        name: row.name,
+        status: row.status,
+        currentRound: row.current_round,
+        currentTurn: row.current_turn,
+        result: row.result,
+        mrxPin: row.mrx_pin,
+        notes: row.notes,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      }));
+    } catch (error) {
+      console.error("Error getting all games:", error);
+      throw error;
+    }
   }
 
   async updateGameStatus(
@@ -242,28 +254,17 @@ class SQLiteDatabase implements Database {
     status: GameStatus,
     result: GameResult = null
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "UPDATE games SET status = ?, result = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            [status, result, gameId],
-            () => {
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      await this.db.runAsync(
+        "UPDATE games SET status = ?, result = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [status, result, gameId]
       );
-    });
+    } catch (error) {
+      console.error("Error updating game status:", error);
+      throw error;
+    }
   }
 
   // Player methods
@@ -275,9 +276,9 @@ class SQLiteDatabase implements Database {
     isBobby: boolean = false,
     tickets: Partial<TicketCount> = {}
   ): Promise<number> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
+    try {
       // Set default ticket counts based on role
       const defaultTickets = {
         taxi: role === "mrx" ? 4 : 11,
@@ -289,143 +290,111 @@ class SQLiteDatabase implements Database {
 
       const finalTickets = { ...defaultTickets, ...tickets };
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            `INSERT INTO players (
-              game_id, name, role, color, is_bobby, 
-              taxi_tickets, bus_tickets, underground_tickets, black_tickets, double_tickets
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              gameId,
-              name,
-              role,
-              color,
-              isBobby ? 1 : 0,
-              finalTickets.taxi,
-              finalTickets.bus,
-              finalTickets.underground,
-              finalTickets.black,
-              finalTickets.double,
-            ],
-            (_, result) => {
-              resolve(result.insertId!);
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+      const result = await this.db.runAsync(
+        `INSERT INTO players (
+          game_id, name, role, color, is_bobby, 
+          taxi_tickets, bus_tickets, underground_tickets, black_tickets, double_tickets
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          gameId,
+          name,
+          role,
+          color,
+          isBobby ? 1 : 0,
+          finalTickets.taxi,
+          finalTickets.bus,
+          finalTickets.underground,
+          finalTickets.black,
+          finalTickets.double,
+        ]
       );
-    });
+      return result.lastInsertRowId!;
+    } catch (error) {
+      console.error("Error adding player:", error);
+      throw error;
+    }
   }
 
   async getPlayers(gameId: number): Promise<Player[]> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "SELECT * FROM players WHERE game_id = ? ORDER BY role DESC, id ASC",
-            [gameId],
-            (_, { rows }) => {
-              const players: Player[] = [];
-              for (let i = 0; i < rows.length; i++) {
-                const player = rows.item(i);
-                players.push({
-                  id: player.id,
-                  gameId: player.game_id,
-                  name: player.name,
-                  role: player.role,
-                  color: player.color,
-                  currentStation: player.current_station,
-                  isBobby: Boolean(player.is_bobby),
-                  tickets: {
-                    taxi: player.taxi_tickets,
-                    bus: player.bus_tickets,
-                    underground: player.underground_tickets,
-                    black: player.black_tickets,
-                    double: player.double_tickets,
-                  },
-                  createdAt: player.created_at,
-                });
-              }
-              resolve(players);
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      const result = await this.db.getAllAsync(
+        "SELECT * FROM players WHERE game_id = ? ORDER BY role DESC, id ASC",
+        [gameId]
       );
-    });
+
+      return result.map((row: any) => ({
+        id: row.id,
+        gameId: row.game_id,
+        name: row.name,
+        role: row.role,
+        color: row.color,
+        currentStation: row.current_station,
+        isBobby: Boolean(row.is_bobby),
+        tickets: {
+          taxi: row.taxi_tickets,
+          bus: row.bus_tickets,
+          underground: row.underground_tickets,
+          black: row.black_tickets,
+          double: row.double_tickets,
+        },
+        createdAt: row.created_at,
+      }));
+    } catch (error) {
+      console.error("Error getting players:", error);
+      throw error;
+    }
   }
 
   // Move methods
   async recordMove(move: Omit<Move, "id" | "createdAt">): Promise<number> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            `INSERT INTO moves (
-              game_id, player_id, round, turn, from_station, to_station, 
-              ticket_type, is_revealed, is_double_move, is_revelation, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              move.gameId,
-              move.playerId,
-              move.round,
-              move.turn,
-              move.fromStation,
-              move.toStation,
-              move.ticketType,
-              move.isRevealed ? 1 : 0,
-              move.isDoubleMove ? 1 : 0,
-              move.isRevelation ? 1 : 0,
-              move.notes || null,
-            ],
-            (_, result) => {
-              // Update player's current station
-              tx.executeSql(
-                "UPDATE players SET current_station = ? WHERE id = ?",
-                [move.toStation, move.playerId],
-                () => {
-                  resolve(result.insertId!);
-                },
-                (_, error) => {
-                  console.error("Error updating player station:", error);
-                  reject(error);
-                  return false;
-                }
-              );
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        },
-        () => {
-          // Update game's current turn/round if needed
-          this.updateGameTurn(move.gameId, move.round, move.turn).catch(
-            console.error
-          );
-        }
+    try {
+      const result = await this.db.runAsync(
+        `INSERT INTO moves (
+          game_id, player_id, round, turn, from_station, to_station, 
+          ticket_type, is_revealed, is_double_move, is_revelation, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          move.gameId,
+          move.playerId,
+          move.round,
+          move.turn,
+          move.fromStation,
+          move.toStation,
+          move.ticketType,
+          move.isRevealed ? 1 : 0,
+          move.isDoubleMove ? 1 : 0,
+          move.isRevelation ? 1 : 0,
+          move.notes || null,
+        ]
       );
+
+      // Update player's current station
+      await this.db.runAsync(
+        "UPDATE players SET current_station = ? WHERE id = ?",
+        [move.toStation, move.playerId]
+      );
+
+      // Update game's current turn/round if needed
+      await this.updateGameTurn(move.gameId, move.round, move.turn);
+
+      return result.lastInsertRowId!;
+    } catch (error) {
+      console.error("Error recording move:", error);
+      throw error;
+    }
+  }
+
+  async addMove(
+    gameId: number,
+    move: Omit<Move, "id" | "createdAt" | "gameId">
+  ): Promise<number> {
+    return this.recordMove({
+      ...move,
+      gameId,
     });
   }
 
@@ -434,72 +403,47 @@ class SQLiteDatabase implements Database {
     round: number,
     turn: number
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "UPDATE games SET current_round = ?, current_turn = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            [round, turn, gameId],
-            () => {
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      await this.db.runAsync(
+        "UPDATE games SET current_round = ?, current_turn = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [round, turn, gameId]
       );
-    });
+    } catch (error) {
+      console.error("Error updating game turn:", error);
+      throw error;
+    }
   }
 
   async getMoves(gameId: number): Promise<Move[]> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "SELECT * FROM moves WHERE game_id = ? ORDER BY round ASC, turn ASC, created_at ASC",
-            [gameId],
-            (_, { rows }) => {
-              const moves: Move[] = [];
-              for (let i = 0; i < rows.length; i++) {
-                const move = rows.item(i);
-                moves.push({
-                  id: move.id,
-                  gameId: move.game_id,
-                  playerId: move.player_id,
-                  round: move.round,
-                  turn: move.turn,
-                  fromStation: move.from_station,
-                  toStation: move.to_station,
-                  ticketType: move.ticket_type,
-                  isRevealed: Boolean(move.is_revealed),
-                  isDoubleMove: Boolean(move.is_double_move),
-                  isRevelation: Boolean(move.is_revelation),
-                  notes: move.notes,
-                  createdAt: move.created_at,
-                });
-              }
-              resolve(moves);
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      const result = await this.db.getAllAsync(
+        "SELECT * FROM moves WHERE game_id = ? ORDER BY round ASC, turn ASC, created_at ASC",
+        [gameId]
       );
-    });
+
+      return result.map((row: any) => ({
+        id: row.id,
+        gameId: row.game_id,
+        playerId: row.player_id,
+        round: row.round,
+        turn: row.turn,
+        fromStation: row.from_station,
+        toStation: row.to_station,
+        ticketType: row.ticket_type,
+        isRevealed: Boolean(row.is_revealed),
+        isDoubleMove: Boolean(row.is_double_move),
+        isRevelation: Boolean(row.is_revelation),
+        notes: row.notes,
+        createdAt: row.created_at,
+      }));
+    } catch (error) {
+      console.error("Error getting moves:", error);
+      throw error;
+    }
   }
 
   // Ticket methods
@@ -507,77 +451,54 @@ class SQLiteDatabase implements Database {
     playerId: number,
     tickets: TicketCount
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            `UPDATE players SET 
-              taxi_tickets = ?, 
-              bus_tickets = ?, 
-              underground_tickets = ?, 
-              black_tickets = ?,
-              double_tickets = ?
-            WHERE id = ?`,
-            [
-              tickets.taxi,
-              tickets.bus,
-              tickets.underground,
-              tickets.black,
-              tickets.double,
-              playerId,
-            ],
-            () => {
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      await this.db.runAsync(
+        `UPDATE players SET 
+          taxi_tickets = ?, 
+          bus_tickets = ?, 
+          underground_tickets = ?, 
+          black_tickets = ?,
+          double_tickets = ?
+        WHERE id = ?`,
+        [
+          tickets.taxi,
+          tickets.bus,
+          tickets.underground,
+          tickets.black,
+          tickets.double,
+          playerId,
+        ]
       );
-    });
+    } catch (error) {
+      console.error("Error updating player tickets:", error);
+      throw error;
+    }
   }
 
   async getPlayerTickets(playerId: number): Promise<TicketCount> {
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error("Database not initialized"));
+    if (!this.db) throw new Error("Database not initialized");
 
-      this.db.transaction(
-        (tx) => {
-          tx.executeSql(
-            "SELECT taxi_tickets, bus_tickets, underground_tickets, black_tickets, double_tickets FROM players WHERE id = ?",
-            [playerId],
-            (_, { rows }) => {
-              if (rows.length > 0) {
-                const tickets = rows.item(0);
-                resolve({
-                  taxi: tickets.taxi_tickets,
-                  bus: tickets.bus_tickets,
-                  underground: tickets.underground_tickets,
-                  black: tickets.black_tickets,
-                  double: tickets.double_tickets,
-                });
-              } else {
-                reject(new Error("Player not found"));
-              }
-            },
-            (_, error) => {
-              reject(error);
-              return false;
-            }
-          );
-        },
-        (error) => {
-          reject(error);
-        }
+    try {
+      const result = await this.db.getFirstAsync(
+        "SELECT taxi_tickets, bus_tickets, underground_tickets, black_tickets, double_tickets FROM players WHERE id = ?",
+        [playerId]
       );
-    });
+
+      if (!result) throw new Error("Player not found");
+
+      return {
+        taxi: result.taxi_tickets,
+        bus: result.bus_tickets,
+        underground: result.underground_tickets,
+        black: result.black_tickets,
+        double: result.double_tickets,
+      };
+    } catch (error) {
+      console.error("Error getting player tickets:", error);
+      throw error;
+    }
   }
 }
 

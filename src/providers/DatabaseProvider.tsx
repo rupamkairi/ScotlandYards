@@ -1,10 +1,16 @@
-import { createContext, ReactNode, useContext } from "react";
-import { db, isDevDatabase, resetDevelopmentDatabase } from "../db/config";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import database from "../services/database";
 
 interface DatabaseContextType {
-  db: typeof db;
-  isDevelopment: boolean;
-  resetDatabase: () => Promise<void>;
+  database: typeof database;
+  isInitialized: boolean;
+  error: string | null;
 }
 
 const DatabaseContext = createContext<DatabaseContextType | undefined>(
@@ -12,14 +18,31 @@ const DatabaseContext = createContext<DatabaseContextType | undefined>(
 );
 
 export function DatabaseProvider({ children }: { children: ReactNode }) {
-  const resetDatabase = async () => {
-    await resetDevelopmentDatabase();
-  };
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const initializeDatabase = async () => {
+      try {
+        setError(null);
+        await database.init();
+        setIsInitialized(true);
+        console.log("✅ Database initialized successfully");
+      } catch (err) {
+        console.error("❌ Database initialization failed:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to initialize database"
+        );
+      }
+    };
+
+    initializeDatabase();
+  }, []);
 
   const value: DatabaseContextType = {
-    db,
-    isDevelopment: isDevDatabase(),
-    resetDatabase,
+    database,
+    isInitialized,
+    error,
   };
 
   return (

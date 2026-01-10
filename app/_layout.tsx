@@ -8,7 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { DatabaseProvider } from "../src/providers/DatabaseProvider";
+import { DatabaseProvider } from "@/src/providers/DatabaseProvider";
 
 export const unstable_settings = {
   anchor: "(tabs)",

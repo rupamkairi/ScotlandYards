@@ -10,7 +10,7 @@ const isWeb =
 
 // Open database - use web database for web platform
 let expoDb: any;
-let db: any;
+export let db: any;
 
 if (isWeb) {
   // Use web database implementation
