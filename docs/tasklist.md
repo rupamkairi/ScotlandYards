@@ -61,45 +61,45 @@ _Priority: HIGH - Core game mechanics_
 
 ### **2.1 Game State Management**
 
-- [ ] **GS-001**: Implement game state machine
-  - [ ] Define game states: SETUP → IN_PROGRESS → FINISHED
-  - [ ] Implement state transitions with validation
-  - [ ] Add state change logging
-- [ ] **GS-002**: Turn sequence management
-  - [ ] Implement `getNextTurn(currentRound, currentTurn)`
-  - [ ] Handle Mr X double-move logic
-  - [ ] Manage detective turn order (1-5)
-  - [ ] Implement round progression logic
+- [x] **GS-001**: Implement game state machine
+  - [x] Define game states: SETUP → IN_PROGRESS → FINISHED
+  - [x] Implement state transitions with validation
+  - [x] Add state change logging
+- [x] **GS-002**: Turn sequence management
+  - [x] Implement `getNextTurn(currentRound, currentTurn)`
+  - [x] Handle Mr X double-move logic
+  - [x] Manage detective turn order (1-5)
+  - [x] Implement round progression logic
 
 ### **2.2 Rule Implementation**
 
-- [ ] **RL-001**: Movement validation
-  - [ ] Validate transport type availability
-  - [ ] Check station occupancy rules
-  - [ ] Enforce "must move every turn" rule
-  - [ ] Handle stranded player logic
-- [ ] **RL-002**: Revelation system
-  - [ ] Implement mandatory revelations (rounds 3, 8, 13, 18, 22)
-  - [ ] Add voluntary revelation option
-  - [ ] Create revelation UI feedback
-  - [ ] Track revelation history
-- [ ] **RL-003**: Win condition detection
-  - [ ] Implement catch detection (detective on Mr X station)
-  - [ ] Implement round 22 timeout (Mr X wins)
-  - [ ] Implement "no legal moves" conditions
-  - [ ] Add game end state management
+- [x] **RL-001**: Movement validation
+  - [x] Validate transport type availability
+  - [x] Check station occupancy rules
+  - [x] Enforce "must move every turn" rule
+  - [x] Handle stranded player logic
+- [x] **RL-002**: Revelation system
+  - [x] Implement mandatory revelations (rounds 3, 8, 13, 18, 22)
+  - [x] Add voluntary revelation option
+  - [x] Create revelation UI feedback
+  - [x] Track revelation history
+- [x] **RL-003**: Win condition detection
+  - [x] Implement catch detection (detective on Mr X station)
+  - [x] Implement round 22 timeout (Mr X wins)
+  - [x] Implement "no legal moves" conditions
+  - [x] Add game end state management
 
 ### **2.3 Ticket Management**
 
-- [ ] **TK-001**: Initial ticket allocation
-  - [ ] Mr X: 4 taxi, 3 bus, 3 underground, 5 black, 2 double
-  - [ ] Detectives: 11 taxi, 8 bus, 4 underground each
-  - [ ] Bobby players: 0 tickets (free movement)
-- [ ] **TK-002**: Ticket consumption logic
-  - [ ] Deduct tickets on move recording
-  - [ ] Transfer detective tickets to Mr X pool
-  - [ ] Handle ticket exhaustion warnings
-  - [ ] Implement black ticket special rules
+- [x] **TK-001**: Initial ticket allocation
+  - [x] Mr X: 4 taxi, 3 bus, 3 underground, 5 black, 2 double
+  - [x] Detectives: 11 taxi, 8 bus, 4 underground each
+  - [x] Bobby players: 0 tickets (free movement)
+- [x] **TK-002**: Ticket consumption logic
+  - [x] Deduct tickets on move recording
+  - [x] Transfer detective tickets to Mr X pool
+  - [x] Handle ticket exhaustion warnings
+  - [x] Implement black ticket special rules
 
 ---
 
