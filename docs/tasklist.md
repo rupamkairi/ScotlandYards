@@ -191,42 +191,42 @@ _Priority: MEDIUM - Data integrity_
 
 ### **5.1 Save/Load System**
 
-- [ ] **SL-001**: Auto-save functionality
-  - [ ] Save after every move
-  - [ ] Save on state changes
-  - [ ] Implement save conflict resolution
-  - [ ] Add save status indicators
-- [ ] **SL-002**: Game loading
-  - [ ] Load game list on startup
-  - [ ] Hydrate game state from database
-  - [ ] Resume game at correct turn
-  - [ ] Handle corrupted save files
+- [x] **SL-001**: Auto-save functionality
+  - [x] Save after every move
+  - [x] Save on state changes
+  - [x] Implement save conflict resolution
+  - [x] Add save status indicators
+- [x] **SL-002**: Game loading
+  - [x] Load game list on startup
+  - [x] Hydrate game state from database
+  - [x] Resume game at correct turn
+  - [x] Handle corrupted save files
 
 ### **5.2 Data Export/Import**
 
-- [ ] **EI-001**: Export functionality
-  - [ ] JSON export format
-  - [ ] CSV export for moves
-  - [ ] Game summary export
-  - [ ] Share functionality
-- [ ] **EI-002**: Import functionality
-  - [ ] JSON game import
-  - [ ] Merge with existing games
-  - [ ] Conflict resolution
-  - [ ] Import validation
+- [x] **EI-001**: Export functionality
+  - [x] JSON export format
+  - [x] CSV export for moves
+  - [x] Game summary export
+  - [x] Share functionality
+- [x] **EI-002**: Import functionality
+  - [x] JSON game import
+  - [x] Merge with existing games
+  - [x] Conflict resolution
+  - [x] Import validation
 
 ### **5.3 Backup & Recovery**
 
-- [ ] **BR-001**: Automatic backups
-  - [ ] Monthly JSON exports
-  - [ ] Local backup storage
-  - [ ] Backup cleanup (old files)
-  - [ ] Backup status tracking
-- [ ] **BR-002**: Recovery system
-  - [ ] Restore from backup
-  - [ ] Partial game recovery
-  - [ ] Data integrity checks
-  - [ ] Recovery logging
+- [x] **BR-001**: Automatic backups
+  - [x] Monthly JSON exports
+  - [x] Local backup storage
+  - [x] Backup cleanup (old files)
+  - [x] Backup status tracking
+- [x] **BR-002**: Recovery system
+  - [x] Restore from backup
+  - [x] Partial game recovery
+  - [x] Data integrity checks
+  - [x] Recovery logging
 
 ---
 
